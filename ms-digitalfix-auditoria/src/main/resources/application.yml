@@ -1,0 +1,41 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: ms-digitalfix-auditoria
+  datasource:
+    url: ${ORACLE_URL:jdbc:oracle:thin:@localhost:1521/FREEPDB1}
+    username: ${ORACLE_USER:audit}
+    password: ${ORACLE_PASSWORD:audit}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      concurrency: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+digitalfix:
+  kafka:
+    grupo: audit-group
+    particiones: 3
+    replicas: ${KAFKA_REPLICAS:3}
+    reintentos: 3
+    espera-ms: 1000
+    topico-eventos: workorders.events
+    topico-timeline: audit.timeline
+    topico-dlt: workorders.events.DLT
+    retencion-eventos-dias: 7
+    retencion-timeline-dias: 30
+    retencion-dlt-dias: 14
