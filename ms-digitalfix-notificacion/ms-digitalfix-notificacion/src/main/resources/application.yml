@@ -67,6 +67,8 @@ digitalfix:
       reporte-dlq: q.cmd.report.dlq
       interna: q.cmd.notificaciones.internas
       interna-dlq: q.cmd.notificaciones.internas.dlq
+      orden-creada: q.event.orden.creada
+      orden-creada-dlq: q.event.orden.creada.dlq
 
     routing-keys:
       gmail-directa: email.send
@@ -80,3 +82,4 @@ digitalfix:
       reporte-dlq: report.dlq
       interna-directa: notificacion.interna
       interna-dlq: notificacion.interna.dlq
+      orden-creada: orden.creada

@@ -80,6 +80,8 @@ public class MensajesProperties {
 
         private String interna;
         private String internaDlq;
+        private String ordenCreada;
+        private String ordenCreadaDlq;
 
         public String getGmail() {
             return gmail;
@@ -145,6 +147,22 @@ public class MensajesProperties {
         public void setInternaDlq(String internaDlq) {
             this.internaDlq = internaDlq;
         }
+
+        public String getOrdenCreada() {
+            return ordenCreada;
+        }
+
+        public void setOrdenCreada(String ordenCreada) {
+            this.ordenCreada = ordenCreada;
+        }
+
+        public String getOrdenCreadaDlq() {
+            return ordenCreadaDlq;
+        }
+
+        public void setOrdenCreadaDlq(String ordenCreadaDlq) {
+            this.ordenCreadaDlq = ordenCreadaDlq;
+        }
     }
 
     // Claves de enrutamiento de RabbitMQ
@@ -164,6 +182,9 @@ public class MensajesProperties {
 
         private String internaDirecta;
         private String internaDlq;
+
+        // Nueva routing key para eventos de dominio
+        private String ordenCreada;
 
         public String getGmailDirecta() {
             return gmailDirecta;
@@ -252,6 +273,15 @@ public class MensajesProperties {
 
         public void setInternaDlq(String internaDlq) {
             this.internaDlq = internaDlq;
+        }
+
+        // Routing key del evento OrdenCreada
+        public String getOrdenCreada() {
+            return ordenCreada;
+        }
+
+        public void setOrdenCreada(String ordenCreada) {
+            this.ordenCreada = ordenCreada;
         }
     }
 }

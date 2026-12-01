@@ -33,7 +33,7 @@ services:
     networks:
       - digitalfix-net
 
-  # 3. Microservicio Workorders
+  # 3. Microservicio Workorders (Productor Kafka)
   ms-workorders:
     build: ./Digitalfix-workorders
     container_name: ms-workorders
@@ -44,8 +44,11 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:oracle:thin:@oracle-db:1521:XE
       - SPRING_DATASOURCE_USERNAME=SYSTEM
       - SPRING_DATASOURCE_PASSWORD=oracle
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
     depends_on:
       - oracle-db
+      - kafka
     networks:
       - digitalfix-net
 
@@ -70,7 +73,6 @@ services:
         VITE_AZURE_TENANT_ID: cc0041c5-4918-4ed1-9a20-23dc386471d4
         VITE_AZURE_REDIRECT_URI: https://digitalfix-app.duckdns.org
         VITE_AZURE_API_SCOPE: api://898e9076-6eb3-4901-a900-1017f8a7a2f6/access_as_user
-
     container_name: frontend-digitalfix
     restart: unless-stopped
     ports:
@@ -79,7 +81,6 @@ services:
       - ms-bff
     networks:
       - digitalfix-net
-
 
   # 6. Motor de Mensajería RabbitMQ
   rabbitmq:
@@ -90,12 +91,12 @@ services:
       - RABBITMQ_DEFAULT_USER=admin
       - RABBITMQ_DEFAULT_PASS=admin123
     ports:
-      - "5672:5672"   # Puerto interno para que Spring Boot envíe los mensajes
-      - "15672:15672" # Puerto externo para que tú veas el panel gráfico web
+      - "5672:5672"
+      - "15672:15672"
     networks:
-      - digitalfix-net    
+      - digitalfix-net
 
- # 7. Microservicio Rabbit Admin
+  # 7. Microservicio Rabbit Admin
   ms-rabbit-admin:
     build: ./RabbitAdmin
     container_name: ms-rabbit-admin
@@ -110,10 +111,9 @@ services:
     depends_on:
       - rabbitmq
     networks:
-      - digitalfix-net     
+      - digitalfix-net
 
-
-# 8. Microservicio Notificaciones
+  # 8. Microservicio Notificaciones
   ms-notificacion:
     build: ./ms-digitalfix-notificacion
     container_name: ms-notificacion
@@ -123,10 +123,118 @@ services:
       - RABBITMQ_PORT=5672
       - RABBITMQ_USER=admin
       - RABBITMQ_PASSWORD=admin123
-      # IMPORTANTE: Si configuraste credenciales de Gmail como variables de entorno, agrégalas aquí:
-      # - SPRING_MAIL_USERNAME=tu_correo@gmail.com
-      # - SPRING_MAIL_PASSWORD=tu_password_de_aplicacion
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
     depends_on:
       - rabbitmq
     networks:
-      - digitalfix-net      
+      - digitalfix-net
+
+  # 9. Zookeeper (Coordinador Kafka)
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      KAFKA_HEAP_OPTS: "-Xmx128M -Xms128M"
+    ports:
+      - "2181:2181"
+    networks:
+      - digitalfix-net
+
+  # 10. Broker Apache Kafka
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    restart: unless-stopped
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xmx384M -Xms384M"
+    networks:
+      - digitalfix-net
+
+  # 11. Kafka UI (Panel visual en puerto 8090)
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: digitalfix-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+      JAVA_OPTS: "-Xmx256M -Xms128M"
+    networks:
+      - digitalfix-net
+
+  # 12. Microservicio Kafka Admin
+  ms-kafka-admin:
+    build: ./ms_kafka_admin
+    container_name: ms-kafka-admin
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      - SERVER_PORT=8086
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      - kafka
+    networks:
+      - digitalfix-net
+
+  # 13. Microservicio Auditoría (Consumidor Kafka)
+  ms-auditoria:
+    build: ./ms-digitalfix-auditoria
+    container_name: ms-auditoria
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      - SERVER_PORT=8083
+      - SPRING_DATASOURCE_URL=jdbc:oracle:thin:@oracle-db:1521:XE
+      - SPRING_DATASOURCE_USERNAME=SYSTEM
+      - SPRING_DATASOURCE_PASSWORD=oracle
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      - oracle-db
+      - kafka
+    networks:
+      - digitalfix-net
+
+  # 14. Microservicio Reportes (Consumidor Kafka)
+  ms-report:
+    build: ./ms-digitalfix-report
+    container_name: ms-report
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    environment:
+      - SERVER_PORT=8084
+      - SPRING_DATASOURCE_URL=jdbc:oracle:thin:@oracle-db:1521:XE
+      - SPRING_DATASOURCE_USERNAME=SYSTEM
+      - SPRING_DATASOURCE_PASSWORD=oracle
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      - oracle-db
+      - kafka
+    networks:
+      - digitalfix-net
