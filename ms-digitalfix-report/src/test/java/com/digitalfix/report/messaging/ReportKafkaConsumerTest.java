@@ -54,13 +54,15 @@ class ReportKafkaConsumerTest {
 
         WorkOrderEvent evento = new WorkOrderEvent(
                 eventId,
-                "ORDEN_CREADA",
+                "ORDER_CREATED",
                 1L,
                 "Mantencion electrica",
                 "CREADA",
                 ahora,
                 null,
-                ahora
+                ahora,
+                "usuario-prueba",
+                "CLIENTE"
         );
 
         when(jsonMapper.readValue(
@@ -92,13 +94,15 @@ class ReportKafkaConsumerTest {
 
         WorkOrderEvent evento = new WorkOrderEvent(
                 eventId,
-                "ORDEN_ACTUALIZADA",
+                "ORDER_STATUS_UPDATED",
                 2L,
                 "Instalacion",
                 "ASIGNADA",
                 ahora.minusHours(2),
                 null,
-                ahora
+                ahora,
+                "usuario-prueba",
+                "SUPERVISOR"
         );
 
         when(jsonMapper.readValue(
@@ -127,13 +131,15 @@ class ReportKafkaConsumerTest {
 
         WorkOrderEvent evento = new WorkOrderEvent(
                 eventId,
-                "ORDEN_ACTUALIZADA",
+                "ORDER_STATUS_UPDATED",
                 3L,
                 "Mantencion",
                 "ASIGNADA",
                 ahora.minusHours(5),
                 null,
-                ahora.minusHours(2)
+                ahora.minusHours(2),
+                "usuario-prueba",
+                "SUPERVISOR"
         );
 
         ReportOrder ordenExistente = new ReportOrder();
@@ -174,13 +180,15 @@ class ReportKafkaConsumerTest {
 
         WorkOrderEvent evento = new WorkOrderEvent(
                 null,
-                "ORDEN_CREADA",
+                "ORDER_CREATED",
                 null,
                 null,
                 "CREADA",
                 null,
                 null,
-                LocalDateTime.now()
+                LocalDateTime.now(),
+                "usuario-prueba",
+                "CLIENTE"
         );
 
         when(jsonMapper.readValue(

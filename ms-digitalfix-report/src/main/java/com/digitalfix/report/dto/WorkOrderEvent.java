@@ -1,4 +1,3 @@
-
 package com.digitalfix.report.dto;
 
 import java.time.LocalDateTime;
@@ -20,7 +19,11 @@ public record WorkOrderEvent(
 
         LocalDateTime closedAt,
 
-        LocalDateTime timestamp
+        LocalDateTime timestamp,
+
+        String usuario,
+
+        String rol
 
 ) {
 }

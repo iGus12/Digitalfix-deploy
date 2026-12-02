@@ -1,3 +1,4 @@
+
 package com.digitalfix.bff.config;
 
 import org.springframework.context.annotation.Bean;
@@ -21,48 +22,105 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            // 1. AGREGADO: Activamos CORS para que deje pasar al frontend
             .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers("/api/bff/admin/**").hasRole("Admin")
-                
-                .requestMatchers("/api/bff/cliente/**").hasRole("Cliente")
-                .requestMatchers("/api/bff/supervisor/**").hasAnyRole("Supervisor", "Admin")
-                .requestMatchers("/api/bff/catalog/**").hasAnyRole("Supervisor", "Admin")
-                .requestMatchers("/api/bff/audit/**").hasAnyRole("Auditor", "Admin")
-                .requestMatchers("/api/bff/workorders/**").hasAnyRole("Admin", "Supervisor", "Cliente")
-                .requestMatchers("/api/bff/notificaciones/**").hasAnyRole("Admin", "Supervisor", "Cliente", "Auditor")
+
+                // ADMINISTRACION
+                .requestMatchers("/api/bff/admin/**")
+                .hasRole("Admin")
+
+                // CLIENTES
+                .requestMatchers("/api/bff/cliente/**")
+                .hasRole("Cliente")
+
+                // SUPERVISORES
+                .requestMatchers("/api/bff/supervisor/**")
+                .hasAnyRole("Supervisor", "Admin")
+
+                // CATALOGO
+                .requestMatchers("/api/bff/catalog/**")
+                .hasAnyRole("Supervisor", "Admin")
+
+                // AUDITORIA
+                .requestMatchers(
+                    "/api/bff/audit/**",
+                    "/api/audit/**"
+                )
+                .hasAnyRole("Auditor", "Admin")
+
+                // ORDENES DE TRABAJO
+                .requestMatchers(
+                    "/api/bff/workorders/**",
+                    "/api/workorders/**"
+                )
+                .hasAnyRole("Admin", "Supervisor", "Cliente")
+
+                // NOTIFICACIONES
+                .requestMatchers("/api/bff/notificaciones/**")
+                .hasAnyRole("Admin", "Supervisor", "Cliente", "Auditor")
+
+                // REPORTERIA
+                .requestMatchers(
+                    "/api/bff/report/**",
+                    "/api/report/**"
+                )
+                .hasAnyRole("Admin", "Supervisor")
+
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(
+                    jwtAuthenticationConverter()
+                ))
             );
 
         return http.build();
     }
-    
-    // 2. AGREGADO: Le decimos exactamente a quién dejar pasar (puerto 5173)
+
+    // CONFIGURACION CORS
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
+
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("https://digitalfix-app.duckdns.org"));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
-        
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+
+        configuration.setAllowedOrigins(
+            Arrays.asList("http://localhost:5173")
+        );
+
+        configuration.setAllowedMethods(
+            Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+        );
+
+        configuration.setAllowedHeaders(
+            Arrays.asList("Authorization", "Content-Type")
+        );
+
+        UrlBasedCorsConfigurationSource source =
+            new UrlBasedCorsConfigurationSource();
+
         source.registerCorsConfiguration("/**", configuration);
+
         return source;
     }
 
+    // CONVERSION DE ROLES MICROSOFT ENTRA ID
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter grantedAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
+
+        JwtGrantedAuthoritiesConverter grantedAuthoritiesConverter =
+            new JwtGrantedAuthoritiesConverter();
+
         grantedAuthoritiesConverter.setAuthoritiesClaimName("roles");
         grantedAuthoritiesConverter.setAuthorityPrefix("ROLE_");
 
-        JwtAuthenticationConverter jwtAuthenticationConverter = new JwtAuthenticationConverter();
-        jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(grantedAuthoritiesConverter);
+        JwtAuthenticationConverter jwtAuthenticationConverter =
+            new JwtAuthenticationConverter();
+
+        jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(
+            grantedAuthoritiesConverter
+        );
+
         return jwtAuthenticationConverter;
     }
 }

@@ -1,0 +1,66 @@
+
+server:
+  port: ${SERVER_PORT:8087}
+
+spring:
+  application:
+    name: ms-digitalfix-auditoria
+
+  datasource:
+    url: ${ORACLE_URL:jdbc:oracle:thin:@localhost:1521:XE}
+    username: ${ORACLE_USER}
+    password: ${ORACLE_PASSWORD}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+  # SEGURIDAD MICROSOFT ENTRA ID
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AZURE_ISSUER_URI:https://login.microsoftonline.com/cc0041c5-4918-4ed1-9a20-23dc386471d4/v2.0}
+          audiences: ${AZURE_API_AUDIENCE:898e9076-6eb3-4901-a900-1017f8a7a2f6}
+
+  # CONFIGURACION KAFKA
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092,localhost:9093,localhost:9094}
+
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+
+    listener:
+      concurrency: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+digitalfix:
+  kafka:
+    grupo: audit-group
+    particiones: 3
+    replicas: ${KAFKA_REPLICAS:3}
+    reintentos: 3
+    espera-ms: 1000
+    topico-eventos: workorders.events
+    topico-timeline: audit.timeline
+    topico-dlt: workorders.events.DLT
+    retencion-eventos-dias: 7
+    retencion-timeline-dias: 30
+    retencion-dlt-dias: 14

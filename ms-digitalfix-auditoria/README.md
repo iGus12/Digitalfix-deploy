@@ -1,3 +1,5 @@
+CREADO POR KEVIN ARAYA
+
 # ms-digitalfix-auditoria
 
 Microservicio de auditoria de DigitalFix. Consume eventos de Kafka, los guarda en Oracle y los expone con una API de solo lectura.

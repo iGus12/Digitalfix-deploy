@@ -1,47 +1,49 @@
 import { Navigate } from 'react-router-dom'
 import { useIsAuthenticated, useMsal } from '@azure/msal-react'
 
-export default function ProtectedRoute({ children, allowedRoles }) {
+export default function ProtectedRoute({
+  children,
+  allowedRoles
+}) {
+
   const isAuthenticated = useIsAuthenticated()
+
   const { instance, accounts } = useMsal()
 
   const account =
     instance.getActiveAccount() ||
     accounts[0]
 
-  // Si no hay sesión iniciada con Microsoft
+  // VERIFICAR SESION DE MICROSOFT
   if (!isAuthenticated || !account) {
     return <Navigate to="/login" replace />
   }
 
-  // Roles entregados por Microsoft Entra ID
+  // OBTENER ROLES DE MICROSOFT ENTRA ID
   const roles =
     (account?.idTokenClaims?.roles || [])
       .map(role => role.toUpperCase())
 
-  /*
-    Mientras todavía no configuremos App Roles
-    en Microsoft Entra ID, dejamos pasar al usuario
-    autenticado a todas las rutas.
-  */
-  if (roles.length === 0) {
-    return children
-  }
-
-  // Si la ruta no exige roles específicos
+  // RUTAS QUE SOLO REQUIEREN AUTENTICACION
   if (!allowedRoles || allowedRoles.length === 0) {
     return children
   }
 
-  // Verificar si el usuario tiene al menos uno
-  // de los roles permitidos
-  const hasAccess = allowedRoles.some((role) =>
-    roles.includes(role)
+  // BLOQUEAR USUARIOS SIN ROLES ASIGNADOS
+  if (roles.length === 0) {
+    return <Navigate to="/dashboard" replace />
+  }
+
+  // VERIFICAR PERMISOS
+  const hasAccess = allowedRoles.some(role =>
+    roles.includes(role.toUpperCase())
   )
 
+  // BLOQUEAR ACCESO NO AUTORIZADO
   if (!hasAccess) {
     return <Navigate to="/dashboard" replace />
   }
 
+  // PERMITIR ACCESO AUTORIZADO
   return children
 }
