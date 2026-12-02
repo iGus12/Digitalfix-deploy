@@ -65,7 +65,7 @@ services:
   # 5. Frontend React (Vite + Nginx)
   frontend:
     build:
-      dockerfile: DockerFile
+      dockerfile: Dockerfile
       context: ./Digitalfix_Frontend
       args:
         VITE_API_BASE_URL: https://ssnp92qk9a.execute-api.us-east-1.amazonaws.com
