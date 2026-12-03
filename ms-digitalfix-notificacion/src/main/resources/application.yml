@@ -1,4 +1,3 @@
-
 server:
   port: 8083
 
@@ -9,8 +8,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -20,9 +19,9 @@ spring:
             required: true
 
   datasource:
-    url: ${DB_URL:jdbc:oracle:thin:@oracle-db:1521:XE
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${DB_URL:jdbc:oracle:thin:@oracle-db:1521:XE}
+    username: ${DB_USERNAME:SYSTEM}
+    password: ${DB_PASSWORD:oracle}
     driver-class-name: oracle.jdbc.OracleDriver
 
   jpa:
@@ -41,10 +40,10 @@ spring:
           audiences: 898e9076-6eb3-4901-a900-1017f8a7a2f6,api://898e9076-6eb3-4901-a900-1017f8a7a2f6,415c10b4-9fe0-438c-a3a2-73224c062448,api://415c10b4-9fe0-438c-a3a2-73224c062448
 
   rabbitmq:
-    host: ${RABBITMQ_HOST:127.0.0.1}
+    host: ${RABBITMQ_HOST:ms-rabbitmq}
     port: 5672
     username: ${RABBITMQ_USER:admin}
-    password: ${RABBITMQ_PASSWORD}
+    password: ${RABBITMQ_PASSWORD:admin}
 
     listener:
       simple:
