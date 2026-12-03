@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .hasAnyRole("Supervisor", "Admin")
 
                 // CATALOGO
-                .requestMatchers("/api/bff/catalog/**")
+                .requestMatchers("/api/bff/catalog/**", "/api/catalog/**")
                 .hasAnyRole("Supervisor", "Admin")
 
                 // AUDITORIA
@@ -85,7 +85,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-            Arrays.asList("http://localhost:5173")
+            Arrays.asList("http://localhost:5173", "https://digitalfix-app.duckdns.org")
         );
 
         configuration.setAllowedMethods(

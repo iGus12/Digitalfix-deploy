@@ -21,8 +21,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${AZURE_ISSUER_URI:https://login.microsoftonline.com/cc0041c5-4918-4ed1-9a20-23dc386471d4/v2.0}
-          audiences: ${AZURE_API_AUDIENCE:898e9076-6eb3-4901-a900-1017f8a7a2f6}
+          issuer-uri: ${AZURE_ISSUER_URI:https://sts.windows.net/cc0041c5-4918-4ed1-9a20-23dc386471d4/}
+          audiences: ${AZURE_API_AUDIENCE:898e9076-6eb3-4901-a900-1017f8a7a2f6,api://898e9076-6eb3-4901-a900-1017f8a7a2f6,415c10b4-9fe0-438c-a3a2-73224c062448,api://415c10b4-9fe0-438c-a3a2-73224c062448}
 
   # CONFIGURACION KAFKA
   kafka:
