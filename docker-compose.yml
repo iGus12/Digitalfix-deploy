@@ -53,12 +53,30 @@ services:
       - digitalfix-net
 
   # 4. Microservicio BFF
+  # 4. Microservicio BFF
   ms-bff:
     build: ./Digitalfix-bff
     container_name: ms-bff
     restart: unless-stopped
     ports:
       - "8080:8080"
+    environment:
+      - CATALOG_SERVICE_URL=http://ms-catalog:8081
+      - WORKORDERS_SERVICE_URL=http://ms-workorders:8082
+      - WORKORDER_SERVICE_URL=http://ms-workorders:8082
+      - AUDIT_SERVICE_URL=http://ms-auditoria:8083
+      - AUDITORIA_SERVICE_URL=http://ms-auditoria:8083
+      - NOTIFICACION_SERVICE_URL=http://ms-notificacion:8083
+      - NOTIFICATION_SERVICE_URL=http://ms-notificacion:8083
+      - REPORT_SERVICE_URL=http://ms-report:8084
+      - RABBIT_ADMIN_SERVICE_URL=http://ms-rabbit-admin:8085
+      - KAFKA_ADMIN_SERVICE_URL=http://ms-kafka-admin:8086
+    depends_on:
+      - ms-catalog
+      - ms-workorders
+      - ms-auditoria
+      - ms-notificacion
+      - ms-report
     networks:
       - digitalfix-net
 
