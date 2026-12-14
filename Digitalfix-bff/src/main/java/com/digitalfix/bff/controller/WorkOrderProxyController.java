@@ -14,13 +14,12 @@ import org.springframework.web.client.HttpStatusCodeException;
 
 @RestController
 @RequestMapping("/api/workorders")
-@CrossOrigin(origins = {"http://localhost:5173", "https://digitalfix-app.duckdns.org"})
 public class WorkOrderProxyController {
 
     @Autowired
     private RestTemplate restTemplate;
 
-    @Value("${digitalfix.workorders.url:http://localhost:8082/api/workorders}")
+    @Value("${digitalfix.workorders.url}")
     private String WORKORDERS_URL;
 
     // OBTENER TODAS LAS ORDENES

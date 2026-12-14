@@ -4,14 +4,12 @@ package com.digitalfix.report.messaging;
 import com.digitalfix.report.dto.WorkOrderEvent;
 import com.digitalfix.report.entity.ReportOrder;
 import com.digitalfix.report.entity.ProcessedKafkaEvent;
-
 import com.digitalfix.report.repository.ReportOrderRepository;
 import com.digitalfix.report.repository.ProcessedKafkaEventRepository;
+import com.digitalfix.report.service.ReportEventService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -25,8 +23,8 @@ class ReportKafkaConsumerTest {
 
     private ReportOrderRepository orderRepository;
     private ProcessedKafkaEventRepository eventRepository;
-    private JsonMapper jsonMapper;
 
+    private ReportEventService reportEventService;
     private ReportKafkaConsumer consumer;
 
     @BeforeEach
@@ -36,12 +34,13 @@ class ReportKafkaConsumerTest {
 
         eventRepository = mock(ProcessedKafkaEventRepository.class);
 
-        jsonMapper = mock(JsonMapper.class);
+        reportEventService = new ReportEventService(
+                orderRepository,
+                eventRepository
+        );
 
         consumer = new ReportKafkaConsumer(
-                orderRepository,
-                eventRepository,
-                jsonMapper
+                reportEventService
         );
     }
 
@@ -65,18 +64,13 @@ class ReportKafkaConsumerTest {
                 "CLIENTE"
         );
 
-        when(jsonMapper.readValue(
-                anyString(),
-                eq(WorkOrderEvent.class)
-        )).thenReturn(evento);
-
         when(eventRepository.existsById(eventId.toString()))
                 .thenReturn(false);
 
         when(orderRepository.findById(1L))
                 .thenReturn(Optional.empty());
 
-        consumer.recibirEvento("{}");
+        consumer.recibirEvento(evento);
 
         verify(orderRepository, times(1))
                 .save(any(ReportOrder.class));
@@ -105,15 +99,10 @@ class ReportKafkaConsumerTest {
                 "SUPERVISOR"
         );
 
-        when(jsonMapper.readValue(
-                anyString(),
-                eq(WorkOrderEvent.class)
-        )).thenReturn(evento);
-
         when(eventRepository.existsById(eventId.toString()))
                 .thenReturn(true);
 
-        consumer.recibirEvento("{}");
+        consumer.recibirEvento(evento);
 
         verify(orderRepository, never())
                 .save(any(ReportOrder.class));
@@ -147,18 +136,13 @@ class ReportKafkaConsumerTest {
         ordenExistente.setStatus("CERRADA");
         ordenExistente.setLastEventAt(ahora);
 
-        when(jsonMapper.readValue(
-                anyString(),
-                eq(WorkOrderEvent.class)
-        )).thenReturn(evento);
-
         when(eventRepository.existsById(eventId.toString()))
                 .thenReturn(false);
 
         when(orderRepository.findById(3L))
                 .thenReturn(Optional.of(ordenExistente));
 
-        consumer.recibirEvento("{}");
+        consumer.recibirEvento(evento);
 
         // No modificar la orden
         verify(orderRepository, never())
@@ -191,14 +175,9 @@ class ReportKafkaConsumerTest {
                 "CLIENTE"
         );
 
-        when(jsonMapper.readValue(
-                anyString(),
-                eq(WorkOrderEvent.class)
-        )).thenReturn(evento);
-
         assertThrows(
                 IllegalArgumentException.class,
-                () -> consumer.recibirEvento("{}")
+                () -> consumer.recibirEvento(evento)
         );
 
         verify(orderRepository, never())
@@ -206,5 +185,20 @@ class ReportKafkaConsumerTest {
 
         verify(eventRepository, never())
                 .saveAndFlush(any(ProcessedKafkaEvent.class));
+    }
+
+    // PRUEBA 5: RECHAZAR EVENTO NULO
+    @Test
+    void debeRechazarEventoNulo() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> consumer.recibirEvento(null)
+        );
+
+        verifyNoInteractions(
+                orderRepository,
+                eventRepository
+        );
     }
 }

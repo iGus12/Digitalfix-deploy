@@ -17,13 +17,12 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/report")
-@CrossOrigin(origins = {"http://localhost:5173", "https://digitalfix-app.duckdns.org"})
 public class ReportProxyController {
 
     @Autowired
     private RestTemplate restTemplate;
 
-    @Value("${digitalfix.report.url:http://localhost:8084/api/report}")
+    @Value("${digitalfix.report.url}")
     private String reportUrl;
 
     // OBTENER INDICADORES KPI

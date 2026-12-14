@@ -15,13 +15,14 @@ public class NotificacionProxyController {
 
     private final RestTemplate restTemplate;
 
-    @Value("${digitalfix.notificaciones.url:http://localhost:8083}")
+    @Value("${digitalfix.notificaciones.url}")
     private String notificacionesUrl;
 
     public NotificacionProxyController(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
     }
 
+    // LISTAR NOTIFICACIONES
     @GetMapping
     public ResponseEntity<Object> listar(
             @RequestHeader("Authorization") String token) {
@@ -39,6 +40,7 @@ public class NotificacionProxyController {
         );
     }
 
+    // CONTAR NOTIFICACIONES NO LEIDAS
     @GetMapping("/no-leidas")
     public ResponseEntity<Long> contarNoLeidas(
             @RequestHeader("Authorization") String token) {
@@ -56,6 +58,7 @@ public class NotificacionProxyController {
         );
     }
 
+    // MARCAR NOTIFICACION COMO LEIDA
     @PatchMapping("/{id}/leida")
     public ResponseEntity<Void> marcarComoLeida(
             @PathVariable Long id,

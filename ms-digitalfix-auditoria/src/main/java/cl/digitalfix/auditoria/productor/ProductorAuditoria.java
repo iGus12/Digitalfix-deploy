@@ -4,9 +4,6 @@ package cl.digitalfix.auditoria.productor;
 import cl.digitalfix.auditoria.dto.AuditoriaMensaje;
 import cl.digitalfix.auditoria.excepcion.ErrorRecuperableException;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.core.JsonProcessingException;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,17 +20,14 @@ public class ProductorAuditoria {
             LoggerFactory.getLogger(ProductorAuditoria.class);
 
     private final KafkaTemplate<Object, Object> kafkaTemplate;
-    private final ObjectMapper mapper;
     private final String topicoTimeline;
 
     public ProductorAuditoria(
             KafkaTemplate<Object, Object> kafkaTemplate,
-            ObjectMapper mapper,
             @Value("${digitalfix.kafka.topico-timeline}")
             String topicoTimeline) {
 
         this.kafkaTemplate = kafkaTemplate;
-        this.mapper = mapper;
         this.topicoTimeline = topicoTimeline;
     }
 
@@ -42,30 +36,23 @@ public class ProductorAuditoria {
 
         try {
 
-            String mensajeJson =
-                    mapper.writeValueAsString(evento);
+            // Utilizar el ID de la orden como clave
+            String clave = evento.ordenId();
 
-            String clave = evento.eventoId();
-
+            // Spring Kafka serializa automaticamente el evento
             var resultado = kafkaTemplate.send(
                     topicoTimeline,
                     clave,
-                    mensajeJson
+                    evento
             ).get(10, TimeUnit.SECONDS);
 
             log.info(
-                    "Evento de auditoria publicado: {} | Topico: {} | Particion: {} | Offset: {}",
+                    "Evento de auditoria publicado: {} | Orden: {} | Topico: {} | Particion: {} | Offset: {}",
                     evento.eventoId(),
+                    evento.ordenId(),
                     topicoTimeline,
                     resultado.getRecordMetadata().partition(),
                     resultado.getRecordMetadata().offset()
-            );
-
-        } catch (JsonProcessingException e) {
-
-            throw new IllegalArgumentException(
-                    "No se pudo convertir el evento de auditoria a JSON",
-                    e
             );
 
         } catch (InterruptedException e) {

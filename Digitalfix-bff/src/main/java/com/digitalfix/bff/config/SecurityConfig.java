@@ -1,6 +1,7 @@
 
 package com.digitalfix.bff.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -14,13 +15,18 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
+    @Value("${digitalfix.cors.allowed-origins}")
+    private String allowedOrigins;
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+
         http
             .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf.disable())
@@ -39,7 +45,10 @@ public class SecurityConfig {
                 .hasAnyRole("Supervisor", "Admin")
 
                 // CATALOGO
-                .requestMatchers("/api/bff/catalog/**", "/api/catalog/**")
+                .requestMatchers(
+                    "/api/bff/catalog/**",
+                    "/api/catalog/**"
+                )
                 .hasAnyRole("Supervisor", "Admin")
 
                 // AUDITORIA
@@ -84,22 +93,41 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-            Arrays.asList("http://localhost:5173", "https://digitalfix-app.duckdns.org")
-        );
+        // ORIGENES PERMITIDOS MEDIANTE VARIABLE DE ENTORNO
+        List<String> origins = Arrays.stream(
+                allowedOrigins.split(",")
+        )
+        .map(String::trim)
+        .filter(origin -> !origin.isEmpty())
+        .toList();
+
+        configuration.setAllowedOrigins(origins);
 
         configuration.setAllowedMethods(
-            Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+            Arrays.asList(
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+            )
         );
 
         configuration.setAllowedHeaders(
-            Arrays.asList("Authorization", "Content-Type")
+            Arrays.asList(
+                "Authorization",
+                "Content-Type"
+            )
         );
 
         UrlBasedCorsConfigurationSource source =
             new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration("/**", configuration);
+        source.registerCorsConfiguration(
+                "/**",
+                configuration
+        );
 
         return source;
     }

@@ -25,9 +25,9 @@ services:
     ports:
       - "8081:8081"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:oracle:thin:@oracle-db:1521:XE
-      - SPRING_DATASOURCE_USERNAME=SYSTEM
-      - SPRING_DATASOURCE_PASSWORD=oracle
+      - DB_URL=jdbc:oracle:thin:@//oracle-db:1521/XE
+      - DB_USERNAME=SYSTEM
+      - DB_PASSWORD=oracle
     depends_on:
       - oracle-db
     networks:

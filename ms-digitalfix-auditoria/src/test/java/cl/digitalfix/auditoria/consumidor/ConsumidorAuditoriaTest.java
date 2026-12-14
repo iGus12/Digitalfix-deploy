@@ -6,40 +6,26 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import cl.digitalfix.auditoria.dto.AuditoriaMensaje;
+import cl.digitalfix.auditoria.dto.WorkOrderEvent;
 import cl.digitalfix.auditoria.excepcion.ErrorNoRecuperableException;
 import cl.digitalfix.auditoria.servicio.AuditoriaService;
 import cl.digitalfix.auditoria.productor.ProductorAuditoria;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.errors.SerializationException;
+
+import org.springframework.kafka.support.serializer.JsonDeserializer;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
 class ConsumidorAuditoriaTest {
-
-    private static final String EVENTO_VALIDO =
-            "{\"eventoId\":\"e-1\","
-            + "\"tipoEvento\":\"ORDER_CREATED\","
-            + "\"ordenId\":\"WO-1\","
-            + "\"usuario\":\"cliente1\","
-            + "\"rol\":\"CLIENTE\","
-            + "\"fecha\":\"2026-01-01T10:00:00Z\","
-            + "\"origen\":\"workorders-svc\","
-            + "\"detalle\":\"orden creada\"}";
-
-    private static final String EVENTO_WORKORDERS =
-            "{\"eventId\":\"550e8400-e29b-41d4-a716-446655440000\","
-            + "\"eventType\":\"ORDER_CREATED\","
-            + "\"orderId\":1,"
-            + "\"serviceName\":\"Mantencion electrica\","
-            + "\"status\":\"CREADA\","
-            + "\"createdAt\":\"2026-12-01T10:00:00\","
-            + "\"closedAt\":null,"
-            + "\"timestamp\":\"2026-12-01T10:00:00\","
-            + "\"usuario\":\"cliente1\","
-            + "\"rol\":\"CLIENTE\"}";
 
     private AuditoriaService service;
     private ProductorAuditoria productor;
@@ -53,81 +39,113 @@ class ConsumidorAuditoriaTest {
         productor = mock(ProductorAuditoria.class);
 
         consumidor = new ConsumidorAuditoria(
-                new ObjectMapper().findAndRegisterModules(),
                 service,
                 productor
         );
     }
 
-    private ConsumerRecord<String, String> registro(
+    private <T> ConsumerRecord<String, T> registro(
             String topico,
-            String json) {
+            T evento) {
 
         return new ConsumerRecord<>(
                 topico,
                 0,
                 5L,
-                "WO-1",
-                json
+                "1",
+                evento
         );
     }
 
     // PRUEBA 1: REGISTRAR EVENTO DE AUDITORIA
     @Test
-    void jsonValidoSeEnviaAlService() {
+    void eventoValidoSeEnviaAlService() {
 
-        consumidor.recibir(
-                registro("audit.timeline", EVENTO_VALIDO)
+        AuditoriaMensaje evento = new AuditoriaMensaje(
+                "e-1",
+                "ORDER_CREATED",
+                "WO-1",
+                "cliente1",
+                "CLIENTE",
+                Instant.parse("2026-01-01T10:00:00Z"),
+                "workorders-svc",
+                "orden creada"
         );
 
-        verify(service).registrar(
-                any(AuditoriaMensaje.class)
+        consumidor.recibirEventoAuditoria(
+                registro("audit.timeline", evento)
         );
+
+        verify(service).registrar(evento);
 
         verify(productor, never()).publicarEvento(any());
     }
 
     // PRUEBA 2: RECHAZAR JSON INVALIDO
     @Test
-    void jsonInvalidoLanzaErrorNoRecuperable() {
+    void jsonInvalidoSeRechaza() {
+
+        try (JsonDeserializer<WorkOrderEvent> deserializador =
+                     new JsonDeserializer<>(
+                             WorkOrderEvent.class,
+                             false
+                     )) {
+
+            byte[] mensaje =
+                    "esto no es json".getBytes(
+                            StandardCharsets.UTF_8
+                    );
+
+            assertThrows(
+                    SerializationException.class,
+                    () -> deserializador.deserialize(
+                            "workorders.events",
+                            mensaje
+                    )
+            );
+        }
+
+        verifyNoInteractions(service, productor);
+    }
+
+    // PRUEBA 3: RECHAZAR MENSAJE SIN CONTENIDO
+    @Test
+    void mensajeSinContenidoSeRechaza() {
 
         assertThrows(
                 ErrorNoRecuperableException.class,
-                () -> consumidor.recibir(
-                        registro(
-                                "workorders.events",
-                                "esto no es json"
-                        )
+                () -> consumidor.recibirEventoWorkOrder(
+                        registro("workorders.events", null)
                 )
         );
 
-        verify(service, never()).registrar(any());
-
-        verify(productor, never()).publicarEvento(any());
-    }
-
-    // PRUEBA 3: IGNORAR MENSAJE SIN CONTENIDO
-    @Test
-    void mensajeSinContenidoSeIgnora() {
-
-        consumidor.recibir(
-                registro("workorders.events", null)
-        );
-
-        verify(service, never()).registrar(any());
-
-        verify(productor, never()).publicarEvento(any());
+        verifyNoInteractions(service, productor);
     }
 
     // PRUEBA 4: PUBLICAR EVENTO EN AUDIT.TIMELINE
     @Test
     void eventoWorkordersSePublicaEnTimeline() {
 
-        consumidor.recibir(
-                registro(
-                        "workorders.events",
-                        EVENTO_WORKORDERS
-                )
+        LocalDateTime fecha =
+                LocalDateTime.of(2026, 12, 1, 10, 0);
+
+        WorkOrderEvent evento = new WorkOrderEvent(
+                UUID.fromString(
+                        "550e8400-e29b-41d4-a716-446655440000"
+                ),
+                "ORDER_CREATED",
+                1L,
+                "Mantencion electrica",
+                "CREADA",
+                fecha,
+                null,
+                fecha,
+                "cliente1",
+                "CLIENTE"
+        );
+
+        consumidor.recibirEventoWorkOrder(
+                registro("workorders.events", evento)
         );
 
         ArgumentCaptor<AuditoriaMensaje> captor =
@@ -137,24 +155,30 @@ class ConsumidorAuditoriaTest {
 
         verify(productor).publicarEvento(captor.capture());
 
-        AuditoriaMensaje evento = captor.getValue();
+        AuditoriaMensaje resultado = captor.getValue();
 
         assertEquals(
                 "550e8400-e29b-41d4-a716-446655440000",
-                evento.eventoId()
+                resultado.eventoId()
         );
 
-        assertEquals("ORDER_CREATED", evento.tipoEvento());
+        assertEquals(
+                "ORDER_CREATED",
+                resultado.tipoEvento()
+        );
 
-        assertEquals("1", evento.ordenId());
+        assertEquals("1", resultado.ordenId());
 
-        assertEquals("cliente1", evento.usuario());
+        assertEquals("cliente1", resultado.usuario());
 
-        assertEquals("CLIENTE", evento.rol());
+        assertEquals("CLIENTE", resultado.rol());
 
-        assertEquals("workorders-svc", evento.origen());
+        assertEquals(
+                "workorders-svc",
+                resultado.origen()
+        );
 
-        assertNotNull(evento.fecha());
+        assertNotNull(resultado.fecha());
 
         verify(service, never()).registrar(any());
     }
@@ -163,15 +187,26 @@ class ConsumidorAuditoriaTest {
     @Test
     void eventoWorkordersIncompletoSeRechaza() {
 
+        WorkOrderEvent evento = new WorkOrderEvent(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+
         assertThrows(
                 ErrorNoRecuperableException.class,
-                () -> consumidor.recibir(
-                        registro("workorders.events", "{}")
+                () -> consumidor.recibirEventoWorkOrder(
+                        registro("workorders.events", evento)
                 )
         );
 
-        verify(productor, never()).publicarEvento(any());
-
-        verify(service, never()).registrar(any());
+        verifyNoInteractions(service, productor);
     }
 }

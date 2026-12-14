@@ -16,12 +16,11 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/audit")
-@CrossOrigin(origins = {"http://localhost:5173", "https://digitalfix-app.duckdns.org"})
 public class AuditProxyController {
 
     private final RestTemplate restTemplate;
 
-    @Value("${digitalfix.audit.url:http://localhost:8087/api/audit}")
+    @Value("${digitalfix.audit.url}")
     private String auditUrl;
 
     public AuditProxyController(RestTemplate restTemplate) {
